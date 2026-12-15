@@ -1,5 +1,5 @@
 import { requireUser, send, readBody, admin } from '../lib/server.js';
-import { sttPrompt } from '../lib/prompts.js';
+import { sttPrompt, collapseRepeats } from '../lib/prompts.js';
 import { addKoreanTranslation, TRANSLATE_FROM } from '../lib/translate.js';
 
 const BUCKET = 'recordings';
@@ -75,8 +75,8 @@ export default async function handler(req, res) {
     const key = process.env.GEMINI_API_KEY;
     if (!key) return send(res, 500, { error: '서버에 GEMINI_API_KEY 가 설정되지 않았습니다.' });
 
-    const model = String(wanted || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim().replace(/^google\//, '').replace(/^models\//, '');
-    if (!/^[\w.\-]+$/.test(model)) return send(res, 400, { error: '받아쓰기 모델 이름이 올바르지 않습니다. 예: gemini-3.5-flash-lite' });
+    const model = String(wanted || process.env.GEMINI_MODEL || 'gemini-3.5-flash').trim().replace(/^google\//, '').replace(/^models\//, '');
+    if (!/^[\w.\-]+$/.test(model)) return send(res, 400, { error: '받아쓰기 모델 이름이 올바르지 않습니다. 예: gemini-3.5-flash' });
 
     const ext = (p.split('.').pop() || '').toLowerCase();
     const mime = MIME[ext];
@@ -103,7 +103,7 @@ export default async function handler(req, res) {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: sttPrompt(!!diarize, lang) }, audioPart] }],
-          generationConfig: { temperature: 0, maxOutputTokens: 65536 }
+          generationConfig: { maxOutputTokens: 65536 } // Gemini 3 계열은 temperature 기본값(1.0) 권장: 낮추면 같은 문장을 되풀이할 수 있음
         })
       });
       if (!r.ok) throw await gemFail(r);
@@ -120,12 +120,16 @@ export default async function handler(req, res) {
     let text = ((c.content && c.content.parts) || []).map(x => x.text || '').join('').trim()
       .replace(/^```\w*\s*|```$/g, '').trim();
     const truncated = c.finishReason === 'MAX_TOKENS';
+    // 받아쓰기 AI가 같은 몇 줄을 되풀이하면(반복 루프) 한 번만 남김
+    const rep = collapseRepeats(text);
+    text = rep.text;
     const speakers = [...new Set(text.match(/^화자\d+(?=:)/gm) || [])];
 
     // 3) 영어·스페인어·일본어·중국어면 줄마다 한국어 번역을 붙임 (실패해도 원문은 돌려줌)
     const tr = await addKoreanTranslation(text, lang);
     text = tr.text;
     if (truncated) text += '\n(※ 녹음이 길어 받아쓰기가 중간에 끊겼습니다. 녹음을 나눠서 올려 주세요.)';
+    if (rep.removed) text += '\n(※ 받아쓰기 AI가 같은 내용을 되풀이해 ' + rep.removed + '줄을 정리했습니다. 반복이 시작된 부분부터는 내용이 정확하지 않을 수 있으니 녹음을 확인해 주세요.)';
 
     send(res, 200, { text, speakers, truncated, model, translateError: tr.error || undefined, translated: !!TRANSLATE_FROM[lang] && !tr.error });
   } catch (e) {
@@ -135,7 +139,7 @@ export default async function handler(req, res) {
         return send(res, 415, { error: '이 오디오 형식을 AI가 읽지 못했습니다.', code: 'UNSUPPORTED_FORMAT' });
       }
       if (e.status === 403 || (e.status === 400 && /api key/i.test(m))) return send(res, 502, { error: '서버의 Gemini API 키가 올바르지 않습니다. 관리자에게 문의하세요.' });
-      if (e.status === 404) return send(res, 400, { error: '받아쓰기 모델 이름을 확인해 주세요 (예: gemini-3.5-flash-lite). ' + m });
+      if (e.status === 404) return send(res, 400, { error: '받아쓰기 모델 이름을 확인해 주세요 (예: gemini-3.5-flash). ' + m });
       if (e.status === 429) return send(res, 429, { error: 'Gemini 사용 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.' });
       return send(res, 502, { error: 'Gemini 오류 ' + e.status + (m ? ': ' + m : '') });
     }

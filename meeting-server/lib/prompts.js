@@ -58,3 +58,24 @@ export const SYSTEM = `당신은 회의 내용(녹취, 메모, 채팅 기록)을
 
 반드시 아래 JSON 스키마를 따르는 JSON 객체 하나만 출력하세요. 설명, 마크다운, 코드블록 없이 JSON만 출력합니다.
 ${JSON.stringify(SCHEMA)}`;
+
+/* ---------- 받아쓰기 반복 정리 ----------
+ * 받아쓰기 AI가 같은 몇 줄을 계속 되풀이하는 경우(반복 루프)를 찾아 한 번만 남깁니다.
+ * 1~10줄짜리 묶음이 연달아 3번 이상 똑같이 나오면 반복으로 봅니다. */
+export function collapseRepeats(text) {
+  const lines = text.split("\n");
+  const same = (a, b, p) => { for (let k = 0; k < p; k++) if (lines[a + k] !== lines[b + k]) return false; return true; };
+  const out = [];
+  let removed = 0;
+  for (let i = 0; i < lines.length;) {
+    let done = false;
+    for (let p = 1; p <= 10 && i + 3 * p <= lines.length; p++) {
+      if (!lines.slice(i, i + p).some(l => l.trim())) continue;
+      let n = 1;
+      while (i + (n + 1) * p <= lines.length && same(i, i + n * p, p)) n++;
+      if (n >= 3) { out.push(...lines.slice(i, i + p)); removed += (n - 1) * p; i += n * p; done = true; break; }
+    }
+    if (!done) out.push(lines[i++]);
+  }
+  return { text: out.join("\n"), removed };
+}

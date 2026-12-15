@@ -81,7 +81,7 @@ vercel --prod     # 운영 배포
 | `SUPABASE_SERVICE_ROLE_KEY` | ✔ | 서버 전용 비밀 키 |
 | `GEMINI_API_KEY` | ✔ | 받아쓰기·화자 구분 |
 | `OPENROUTER_API_KEY` | ✔ | 회의록 작성 |
-| `GEMINI_MODEL` | | 기본 `gemini-3.5-flash-lite` |
+| `GEMINI_MODEL` | | 기본 `gemini-3.5-flash` |
 | `OPENROUTER_MODEL` | | 기본 `anthropic/claude-sonnet-4.5` |
 | `ALLOWED_EMAILS` | | 사용 허용 계정. 예: `@mycompany.co.kr,partner@gmail.com` |
 

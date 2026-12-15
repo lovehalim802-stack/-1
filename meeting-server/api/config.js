@@ -10,7 +10,7 @@ export default function handler(req, res) {
   send(res, 200, {
     supabaseUrl,
     supabaseAnonKey,
-    sttModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+    sttModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash',
     minutesModel: process.env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-4.5'
   });
 }
