@@ -1,0 +1,17 @@
+{
+  "name": "ai-meeting-minutes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI 회의록 - 녹음 받아쓰기(Gemini, 화자 구분) + 회의록 작성(OpenRouter) + 저장(Supabase)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "local": "node --env-file=.env dev-server.js",
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4"
+  }
+}

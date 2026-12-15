@@ -1,0 +1,17 @@
+# 의존성
+node_modules/
+
+# API 키 등 비밀 값 (절대 올리지 않음)
+.env
+.env.*
+!.env.example
+
+# GitHub Pages 업로드용 복사본 (AI_회의록_API키.html 과 같은 파일)
+github_upload/
+
+# Vercel 로컬 설정
+.vercel/
+
+# OS / 에디터
+Thumbs.db
+.DS_Store

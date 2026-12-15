@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 회의록</title>
+<style>
+:root{
+  --bg:#ecebec;--panel:#fff;--pink:#faf4f5;--ink:#1f1f22;--muted:#8d8a8c;--line:#d9cfd1;
+  --label:#efe6e8;--head:#f3e4e7;--accent:#8a2a3b;--strong:#555;--focus:#fff8dd;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+.panel{background:var(--panel);border-top:3px solid var(--accent);padding:20px 22px;box-shadow:0 1px 6px rgba(0,0,0,.08);margin-bottom:14px}
+.panel h2{margin:0 0 4px;font-size:17px}
+.panel p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.panel p.warn{color:#7a4b00;background:#fff6e0;border:1px solid #f0d9a8;border-radius:4px;padding:8px 12px;font-size:13px}
+th.delc,td.delc{width:34px;padding:0 !important;text-align:center;vertical-align:middle;border-left:0}
+.xbtn{min-height:0;width:26px;height:26px;padding:0;border:0;border-radius:4px;background:none;color:var(--muted);font-size:17px;line-height:1}
+.xbtn:hover{color:#c0392b;background:var(--label)}
+.topic-h .xbtn{align-self:center}
+input[type=password],input[type=text]{flex:1 1 280px;font:inherit;font-size:15px;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--pink);color:var(--ink)}
+textarea{width:100%;min-height:200px;resize:vertical;font-family:inherit;font-size:15px;line-height:1.6;color:var(--ink);background:var(--pink);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.row:first-of-type{margin-top:0}
+label.chk{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer}
+button{font:inherit;font-size:14px;min-height:42px;padding:0 14px;border-radius:4px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer}
+button.pri{background:var(--accent);color:#fff;font-weight:700}
+button:disabled{opacity:.5;cursor:wait}
+#status,#keyState{font-size:14px;color:var(--muted)}
+#status{flex:1 1 220px}
+.err{color:#c0392b !important}
+.ok{color:#2e7d32 !important}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:20px 0 8px}
+.paper{background:var(--panel);padding:44px clamp(16px,5vw,48px) 52px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+h1{text-align:center;font-size:34px;letter-spacing:.6em;margin:0 0 30px;padding-left:.6em;font-weight:800;line-height:1.1}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+.info{border-top:2px solid var(--strong)}
+.info th,.info td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+.info th{background:var(--label);width:16%;font-weight:700;font-size:14px}
+.info td{width:34%}
+.sec{color:var(--accent);font-weight:700;margin:28px 0 8px;display:flex;align-items:center;gap:6px}
+.sec::before{content:"●";font-size:10px}
+.sec small{color:var(--muted);font-weight:400;font-size:14px}
+.sub{font-weight:700;margin:16px 0 6px;padding-left:8px;border-left:3px solid var(--accent)}
+.att{border-top:1px solid var(--strong)}
+.att th{background:var(--head);font-weight:500;padding:8px;border-bottom:1px solid var(--line);font-size:14px}
+.att td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:center;height:36px}
+.att td.nm{border-right:1px solid var(--line)}
+.att .nm{width:24%}
+.sign{color:var(--muted);margin-left:4px;white-space:nowrap;font-size:13px}
+.box{background:var(--pink);border-top:1px solid var(--strong);border-bottom:1px solid var(--line);padding:14px 16px;min-height:88px;white-space:pre-wrap;line-height:1.75}
+.box.tall{min-height:150px}
+[contenteditable]{outline:none;border-radius:2px}
+[contenteditable]:focus{background:var(--focus)}
+[contenteditable]:empty::before{content:attr(data-ph);color:var(--muted)}
+.ed{display:inline-block;min-width:40px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.rec{background:#fff;border-color:#c0392b;color:#c0392b;font-weight:700}
+.rec.on{background:#c0392b;color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:-1px}
+.rec.on .dot{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#recTime{font-variant-numeric:tabular-nums;font-weight:700;min-width:52px}
+.meter{flex:1 1 120px;height:8px;background:var(--label);border-radius:4px;overflow:hidden;max-width:220px}
+.meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .08s}
+.file-btn{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border:1px solid var(--accent);border-radius:4px;color:var(--accent);cursor:pointer;font-size:14px;background:#fff}
+.file-btn input{display:none}
+.file-btn:has(input:disabled){opacity:.5;cursor:wait}
+#sttStatus{font-size:14px;color:var(--muted);flex:1 1 220px}
+#spkBox{display:none;margin-top:14px;padding:12px 14px;background:var(--pink);border:1px solid var(--line);border-radius:4px}
+#spkBox h3{margin:0 0 4px;font-size:14px}
+#spkBox p{margin:0 0 8px}
+.spk{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.spk label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.spk input{flex:1;min-height:38px;font:inherit;font-size:14px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:#fff}
+hr.sep{border:0;border-top:1px dashed var(--line);margin:16px 0}
+@media(max-width:600px){
+  h1{font-size:26px}
+  .info th{width:24%}.info td{width:26%}
+  .att td,.att th{padding:6px 4px;font-size:13px}
+}
+.pb,.appendix{position:relative;margin-top:44px}
+.pb::before,.appendix::before{content:"— 다음 장 —";position:absolute;top:-30px;left:0;right:0;text-align:center;font-size:12px;font-weight:400;color:var(--muted);border-top:1px dashed var(--line);padding-top:4px}
+.topic{margin:0 0 22px}
+.topic-h{display:flex;gap:6px;align-items:baseline;font-weight:700;font-size:15px;padding:8px 12px;background:var(--head);border-top:2px solid var(--accent)}
+.topic-h .tt{flex:1}
+.topic-t{border-top:0}
+.topic-t th{width:18%}
+.topic-t td{width:auto;white-space:pre-wrap;line-height:1.7}
+.topic-t tr.dec th{color:var(--accent)}
+.sol td{text-align:left;white-space:pre-wrap}
+.sol td.no,.sol th.no{width:8%;text-align:center}
+.sol .who{width:20%}.sol .due{width:16%}
+.sol td.who,.sol td.due{text-align:center}
+@media print{
+  .topic{break-inside:auto}
+  .topic-h{break-after:avoid}
+  .topic-t tr{break-inside:auto}
+  .pb{break-before:page;margin-top:0}
+  .pb::before,.appendix::before{display:none}
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .appendix{break-before:page;margin-top:0}
+  .sec,.sub,h1{break-after:avoid}
+  tr,.att td{break-inside:avoid}
+  thead{display:table-header-group}
+  .box{min-height:0;break-inside:auto;orphans:3;widows:3}
+  .panel,.tools,.no-print,.note{display:none !important}
+  .wrap{padding:0;max-width:none}
+  .paper{box-shadow:none;padding:6mm 4mm}
+  [contenteditable]:empty::before{content:""}
+  @page{size:A4;margin:12mm 12mm 16mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:10pt;color:#777}}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="panel">
+    <h2>API 키 설정</h2>
+    <p>Google Gemini 키는 음성 받아쓰기·화자 구분에, OpenRouter 키는 회의록 작성에 쓰입니다. 키는 이 PC의 브라우저에만 저장되고, 각 서비스로만 전송됩니다.</p>
+    <p class="warn"><b>개인정보 안내</b> · 회의 녹음은 Google(Gemini)로, 회의 내용은 OpenRouter와 선택한 AI 회사로 전송됩니다. Gemini <b>무료 등급</b>은 입력한 내용이 Google의 서비스 개선에 쓰일 수 있으니, 사내 회의에는 결제가 연결된(유료 등급) 키를 쓰세요. 공용 PC에서는 '키 기억하기'를 켜지 마세요.</p>
+    <div class="row">
+      <label for="apiKey" style="font-weight:700;font-size:14px;width:110px">OpenRouter<br><small style="font-weight:400;color:var(--muted)">회의록 작성</small></label>
+      <input type="password" id="apiKey" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false">
+      <button id="toggleKey" type="button">보기</button>
+    </div>
+    <div class="row">
+      <label for="gKey" style="font-weight:700;font-size:14px;width:110px">Google Gemini<br><small style="font-weight:400;color:var(--muted)">받아쓰기·화자 구분</small></label>
+      <input type="password" id="gKey" placeholder="AIza... (aistudio.google.com에서 발급)" autocomplete="off" spellcheck="false">
+      <button id="toggleGKey" type="button">보기</button>
+    </div>
+    <div class="row">
+      <label for="model" style="font-weight:700;font-size:14px;white-space:nowrap">회의록 AI 모델</label>
+      <input type="text" id="model" placeholder="모델 ID를 직접 입력 (예: anthropic/claude-sonnet-4.5)" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="row"><span style="font-size:13px;color:var(--muted)">회의록 작성용 OpenRouter 모델 ID를 입력하세요 (openrouter.ai/models 참고). 예: anthropic/claude-sonnet-4.5, openai/gpt-4o</span></div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="remember"> 이 브라우저에 키 기억하기</label>
+      <button id="clearKey" type="button">키 지우기</button>
+      <span id="keyState"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>음성으로 회의 내용 넣기</h2>
+    <p>마이크로 회의를 녹음하거나 녹음 파일을 올리면, 참석자 목소리를 구분해 받아쓴 내용이 아래 '회의 내용 붙여넣기' 칸에 자동으로 들어갑니다.</p>
+    <div class="row">
+      <label for="sttModel" style="font-weight:700;font-size:14px;white-space:nowrap">받아쓰기 모델</label>
+      <input type="text" id="sttModel" placeholder="Gemini 모델 (예: gemini-2.5-flash, gemini-2.5-pro)" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="diarize" checked> 화자(목소리) 구분</label>
+      <label class="chk">언어
+        <select id="lang" style="font:inherit;font-size:14px;min-height:34px;border:1px solid var(--line);border-radius:4px;background:#fff">
+          <option value="ko">한국어</option>
+          <option value="">자동 감지</option>
+          <option value="en">영어</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <button id="recBtn" class="rec" type="button"><span class="dot"></span><span id="recLabel">녹음 시작</span></button>
+      <span id="recTime">00:00</span>
+      <div class="meter"><i id="meter"></i></div>
+    </div>
+    <div class="row">
+      <label class="file-btn">녹음 파일 올리기<input type="file" id="audioFile" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.flac,.mp4"></label>
+      <a id="saveRec" class="file-btn" style="display:none;text-decoration:none">녹음 파일 저장</a>
+      <span id="sttStatus"></span>
+    </div>
+    <div id="spkBox">
+      <h3>화자 이름 지정</h3>
+      <p style="font-size:13px;color:var(--muted)">받아쓴 내용의 '화자1', '화자2'를 실제 참석자 이름으로 바꿉니다. 예: 경영관리팀 홍길동 대리</p>
+      <div class="spk" id="spkList"></div>
+      <div class="row"><button id="applySpk" type="button">이름 적용</button></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>회의 내용 붙여넣기</h2>
+    <p>녹취록, 회의 메모, 채팅 기록을 그대로 붙여 넣고 버튼을 누르면 아래 회의록이 자동으로 채워집니다. 붙여 넣은 내용과 회의록은 이 브라우저에 자동 저장되어, 창을 닫았다 열어도 남아 있습니다. 다 쓴 뒤에는 '모두 비우기'로 지울 수 있습니다.</p>
+    <textarea id="src" placeholder="여기에 회의 내용을 붙여 넣으세요.&#10;예) 12월 8일 오후 2시, 3층 회의실. 영업실적 증대 방안 논의. 참석: 경영관리팀 홍길동 대리, 영업1팀 김민수 과장 ..."></textarea>
+    <div class="row">
+      <button class="pri" id="go">AI로 회의록 작성</button>
+      <button id="ex">예시 넣기</button>
+      <span id="status"></span>
+    </div>
+  </section>
+
+  <div class="tools">
+    <label class="chk" style="margin-right:auto"><input type="checkbox" id="withSrc" checked> 회의 원문(녹취록)을 뒤쪽 장에 첨부</label>
+    <button id="print">인쇄 / PDF 저장</button>
+    <button id="saveDoc">Word 파일로 저장</button>
+    <button id="copyRich">서식 그대로 복사</button>
+    <button id="copyText">텍스트로 복사</button>
+    <button id="reset">모두 비우기</button>
+  </div>
+
+  <article class="paper" id="paper">
+    <h1>회의록</h1>
+    <table class="info">
+      <tr><th>회의일시</th><td contenteditable id="f_date" data-ph="20  년  월  일  시  분"></td>
+          <th>작성자</th><td contenteditable id="f_writer" data-ph="소속 / 직위 / 성명"></td></tr>
+      <tr><th>회의장소</th><td colspan="3" contenteditable id="f_place" data-ph="회의 장소"></td></tr>
+      <tr><th>회의목적</th><td colspan="3" contenteditable id="f_purpose" data-ph="회의 목적"></td></tr>
+    </table>
+
+    <div class="sec">참석자 <small>(총 <span id="total">00</span>명)</small></div>
+    <table class="att">
+      <thead><tr><th>소속 / 직위</th><th class="nm">성명</th><th>소속 / 직위</th><th class="nm">성명</th><th class="delc no-print"></th></tr></thead>
+      <tbody id="att"></tbody>
+    </table>
+    <div class="row no-print" style="justify-content:flex-end">
+      <button id="addRow">+ 참석자 줄 추가</button>
+    </div>
+
+    <div class="sec">회의내용</div>
+    <div class="sub">안건</div>
+    <div class="box" contenteditable id="f_agenda" data-ph="1. "></div>
+    <div class="sub pb">주요 논의 내용 및 결정 사항</div>
+    <div id="f_topics"></div>
+    <div class="row no-print" style="justify-content:flex-end">
+      <button id="addTopic" type="button">+ 안건 추가</button>
+    </div>
+    <div class="sub pb">해결방안</div>
+    <table class="att sol">
+      <thead><tr><th class="no">No</th><th>해결방안 / 실행 과제</th><th class="who">담당자</th><th class="due">기한</th><th class="delc no-print"></th></tr></thead>
+      <tbody id="f_sol"></tbody>
+    </table>
+    <div class="row no-print" style="justify-content:flex-end">
+      <button id="addSol" type="button">+ 해결방안 줄 추가</button>
+    </div>
+
+    <div class="sec">다음회의 일정</div>
+    <table class="info">
+      <tr><th>일시</th><td contenteditable id="f_ndate" data-ph="20  년  월  일  시  분"></td>
+          <th>장소</th><td contenteditable id="f_nplace" data-ph="장소"></td></tr>
+      <tr><th>주요 안건</th><td colspan="3" contenteditable id="f_nagenda" data-ph="다음 회의 안건"></td></tr>
+    </table>
+    <p class="note">모든 칸은 클릭해서 직접 고칠 수 있습니다. AI가 쓴 내용은 원문과 대조해 확인하세요.</p>
+
+    <section id="appendix" class="appendix" hidden>
+      <div class="sec">붙임. 회의 원문 (녹취록)</div>
+      <div class="box" id="appText"></div>
+    </section>
+  </article>
+</div>
+
+<script>
+{
+const DEFAULT_MODEL = 'anthropic/claude-sonnet-4.5';
+const KEY_STORE = 'ai_minutes_openrouter_key';
+const MODEL_STORE = 'ai_minutes_openrouter_model';
+const $ = id => document.getElementById(id);
+
+/* ---------- 모델 ---------- */
+try { $('model').value = localStorage.getItem(MODEL_STORE) || DEFAULT_MODEL; } catch { $('model').value = DEFAULT_MODEL; }
+$('model').addEventListener('input', () => { try { localStorage.setItem(MODEL_STORE, $('model').value.trim()); } catch {} });
+const tbody = $('att');
+
+/* ---------- API 키 ---------- */
+const store = {
+  get(){ try { return localStorage.getItem(KEY_STORE) || ''; } catch { return ''; } },
+  set(v){ try { localStorage.setItem(KEY_STORE, v); } catch {} },
+  del(){ try { localStorage.removeItem(KEY_STORE); } catch {} }
+};
+function keyState(t, cls){ const e = $('keyState'); e.textContent = t; e.className = cls || ''; }
+const saved = store.get();
+if (saved){ $('apiKey').value = saved; $('remember').checked = true; keyState('저장된 키를 불러왔습니다.', 'ok'); }
+$('toggleKey').addEventListener('click', () => {
+  const i = $('apiKey'); const show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; $('toggleKey').textContent = show ? '숨기기' : '보기';
+});
+$('remember').addEventListener('change', () => {
+  if ($('remember').checked && $('apiKey').value.trim()){ store.set($('apiKey').value.trim()); keyState('키를 이 브라우저에 저장했습니다.', 'ok'); }
+  if (!$('remember').checked){ store.del(); keyState('저장된 키를 지웠습니다.'); }
+});
+$('apiKey').addEventListener('input', () => { if ($('remember').checked) store.set($('apiKey').value.trim()); });
+$('clearKey').addEventListener('click', () => { $('apiKey').value = ''; $('gKey').value = ''; $('remember').checked = false; store.del(); gstore.del(); keyState('키를 지웠습니다.'); });
+
+/* Google Gemini 키 */
+const G_STORE = 'ai_minutes_gemini_key';
+const gstore = {
+  get(){ try { return localStorage.getItem(G_STORE) || ''; } catch { return ''; } },
+  set(v){ try { localStorage.setItem(G_STORE, v); } catch {} },
+  del(){ try { localStorage.removeItem(G_STORE); } catch {} }
+};
+const gsaved = gstore.get();
+if (gsaved){ $('gKey').value = gsaved; $('remember').checked = true; keyState('저장된 키를 불러왔습니다.', 'ok'); }
+$('gKey').addEventListener('input', () => { if ($('remember').checked) gstore.set($('gKey').value.trim()); });
+$('remember').addEventListener('change', () => {
+  if ($('remember').checked && $('gKey').value.trim()) gstore.set($('gKey').value.trim());
+  if (!$('remember').checked) gstore.del();
+});
+$('toggleGKey').addEventListener('click', () => {
+  const i = $('gKey'); const show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; $('toggleGKey').textContent = show ? '숨기기' : '보기';
+});
+
+/* 역할 고정: 받아쓰기·화자 구분 = Google Gemini, 회의록 작성 = OpenRouter */
+
+/* Google Gemini 직접 호출 */
+const AUDIO_MIME = {wav: 'audio/wav', mp3: 'audio/mp3', ogg: 'audio/ogg', flac: 'audio/flac', aac: 'audio/aac', aiff: 'audio/aiff'};
+const GEM_BASE = 'https://generativelanguage.googleapis.com';
+/* 바로 넣기(inline)는 base64로 바뀌며 약 4/3배 커지고, 요청 전체가 20MB를 넘으면 안 됨 → 원본 14MB까지만 바로 넣고 그 이상은 File API로 업로드 */
+const INLINE_MAX = 14 * 1048576;
+function gemError(status, msg, isModelCall){
+  if (status === 403 || (status === 400 && /api key/i.test(msg))) return new Error('Google Gemini API 키가 올바르지 않거나 권한이 없습니다.');
+  if (status === 404 && isModelCall) return new Error('Gemini 모델 이름을 확인해 주세요 (예: gemini-2.5-flash). ' + msg);
+  if (status === 429) return new Error('Gemini 사용 한도를 넘었습니다 (무료 등급은 분당·하루 횟수 제한이 있습니다). 잠시 후 다시 시도해 주세요.');
+  if (status === 413) return new Error('파일이 너무 큽니다. 녹음을 나눠서 올려 주세요.');
+  return new Error('Gemini 오류 ' + status + (msg ? ': ' + msg : ''));
+}
+async function gemFail(res, isModelCall){
+  let j = null; try { j = await res.json(); } catch {}
+  throw gemError(res.status, (j && j.error && j.error.message) || '', isModelCall);
+}
+
+/* 큰 음성 파일은 Gemini File API로 올린 뒤 참조 (최대 2GB, 48시간 뒤 자동 삭제) */
+async function gemUpload(gkey, blob, mime){
+  const start = await fetch(GEM_BASE + '/upload/v1beta/files', {
+    method: 'POST',
+    headers: {
+      'x-goog-api-key': gkey, 'Content-Type': 'application/json',
+      'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(blob.size), 'X-Goog-Upload-Header-Content-Type': mime
+    },
+    body: JSON.stringify({file: {display_name: 'meeting-audio'}})
+  });
+  if (!start.ok) await gemFail(start);
+  const url = start.headers.get('x-goog-upload-url');
+  if (!url) throw new Error('Gemini 파일 업로드 주소를 받지 못했습니다. 녹음을 약 7분 단위로 나눠서 올려 주세요.');
+  const up = await fetch(url, {method: 'POST', headers: {'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize'}, body: blob});
+  if (!up.ok) await gemFail(up);
+  let f = null; try { f = (await up.json()).file; } catch {}
+  if (!f || !f.name) throw new Error('Gemini 파일 업로드 결과가 올바르지 않습니다. 다시 시도해 주세요.');
+  for (let i = 0; f.state === 'PROCESSING'; i++){
+    if (i >= 150) throw new Error('Gemini가 음성 파일 처리를 끝내지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    await new Promise(r => setTimeout(r, 2000));
+    const g = await fetch(GEM_BASE + '/v1beta/' + f.name, {headers: {'x-goog-api-key': gkey}});
+    if (!g.ok) await gemFail(g);
+    f = await g.json();
+  }
+  if (f.state === 'FAILED') throw new Error('Gemini가 이 음성 파일을 처리하지 못했습니다. mp3나 wav로 바꿔서 올려 주세요.');
+  return f;
+}
+function gemDelete(gkey, name){
+  fetch(GEM_BASE + '/v1beta/' + name, {method: 'DELETE', headers: {'x-goog-api-key': gkey}}).catch(() => {});
+}
+
+async function geminiGenerate(gkey, model, body){
+  model = model.replace(/^google\//, '').replace(/^models\//, '');
+  const res = await fetch(GEM_BASE + '/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'x-goog-api-key': gkey},
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) await gemFail(res, true);
+  let j = null; try { j = await res.json(); } catch {}
+  const c = j && j.candidates && j.candidates[0];
+  if (!c){
+    const br = j && j.promptFeedback && j.promptFeedback.blockReason;
+    throw new Error(br ? 'Gemini가 이 내용의 처리를 거절했습니다 (' + br + ').' : 'Gemini 응답에 결과가 없습니다.');
+  }
+  const text = ((c.content && c.content.parts) || []).map(p => p.text || '').join('').trim();
+  return {text, finish: c.finishReason};
+}
+
+/* ---------- 음성 받아쓰기 ---------- */
+const STT_STORE = 'ai_minutes_gemini_stt_model';
+const DEFAULT_STT = 'gemini-2.5-flash';
+try { $('sttModel').value = localStorage.getItem(STT_STORE) || DEFAULT_STT; } catch { $('sttModel').value = DEFAULT_STT; }
+$('sttModel').addEventListener('input', () => { try { localStorage.setItem(STT_STORE, $('sttModel').value.trim()); } catch {} });
+
+function sttStatus(t, cls){ const s = $('sttStatus'); s.textContent = t; s.className = cls || ''; }
+/* 받아쓰는 동안: 현재 단계 + 경과 시간 */
+let sttPhase = '', sttT0 = 0;
+function sttProgress(t){ sttPhase = t; sttStatus(t + (sttT0 ? ' ' + Math.round((Date.now() - sttT0) / 1000) + '초' : '')); }
+const GEM_MAX_MB = 500;       // 올릴 수 있는 원본 파일 (File API 사용)
+const GEM_WAV_MAX_MB = 1900;  // WAV 변환 후 (File API 한도 2GB)
+let sttBusy = false;
+
+let rec = null, chunks = [], stream = null, actx = null, raf = 0, tick = 0, startAt = 0;
+
+function fmtTime(sec){ const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+
+async function startRec(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+    sttStatus('이 브라우저에서는 녹음을 할 수 없습니다. Chrome이나 Edge로 열거나, 녹음 파일을 올려 주세요.', 'err'); return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
+  } catch (e) {
+    const n = e && e.name;
+    sttStatus(n === 'NotFoundError' || n === 'OverconstrainedError' ? '마이크를 찾을 수 없습니다. 마이크가 연결되어 있는지 확인해 주세요.'
+      : n === 'NotReadableError' ? '다른 프로그램이 마이크를 쓰고 있습니다. 화상회의 프로그램 등을 닫고 다시 시도해 주세요.'
+      : '마이크 사용이 허용되지 않았습니다. 주소창 왼쪽의 권한 설정에서 마이크를 허용해 주세요.', 'err');
+    return;
+  }
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+  const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  try {
+    rec = new MediaRecorder(stream, mime ? {mimeType: mime, audioBitsPerSecond: 32000} : undefined);
+  } catch {
+    stream.getTracks().forEach(t => t.stop()); stream = null; rec = null;
+    sttStatus('이 브라우저에서는 녹음을 시작할 수 없습니다. Chrome이나 Edge로 열거나, 녹음 파일을 올려 주세요.', 'err'); return;
+  }
+  chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = onRecStop;
+  rec.start(1000);
+  startAt = Date.now();
+  $('recBtn').classList.add('on'); $('recLabel').textContent = '녹음 정지 후 받아쓰기';
+  $('saveRec').style.display = 'none';
+  tick = setInterval(() => { $('recTime').textContent = fmtTime((Date.now() - startAt) / 1000); }, 500);
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = actx.createAnalyser(); an.fftSize = 512;
+    actx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const loop = () => {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      $('meter').style.width = Math.min(100, peak / 128 * 180) + '%';
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  } catch {}
+  sttStatus('녹음 중입니다. 회의 시작 때 참석자가 한 명씩 소속과 이름을 말하면 화자 구분에 도움이 됩니다.');
+}
+
+function stopRec(){ if (rec && rec.state !== 'inactive') rec.stop(); }
+
+function onRecStop(){
+  clearInterval(tick); cancelAnimationFrame(raf); $('meter').style.width = '0';
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (actx) { try { actx.close(); } catch {} actx = null; }
+  $('recBtn').classList.remove('on'); $('recLabel').textContent = '녹음 시작';
+  const blob = new Blob(chunks, {type: (rec && rec.mimeType) || 'audio/webm'});
+  rec = null;
+  if (!blob.size){ sttStatus('녹음된 소리가 없습니다.', 'err'); return; }
+  const ext = /mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
+  const a = $('saveRec');
+  if (a.href) URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(blob);
+  a.download = '회의녹음_' + new Date().toLocaleString('sv').slice(0, 16).replace(/[: ]/g, '-') + '.' + ext;
+  a.style.display = '';
+  transcribe(blob, ext);
+}
+
+$('recBtn').addEventListener('click', () => { if (rec) stopRec(); else startRec(); });
+$('audioFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const dot = f.name.lastIndexOf('.');
+  let ext = (dot > 0 ? f.name.slice(dot + 1) : (f.type.split('/')[1] || '')).toLowerCase();
+  if (ext === 'mpeg') ext = 'mp3';
+  if (ext === 'x-wav' || ext === 'wave') ext = 'wav';
+  transcribe(f, ext || 'mp3');
+});
+
+function toBase64(blob){
+  return new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1] || '');
+    r.onerror = () => no(new Error('파일을 읽지 못했습니다.'));
+    r.readAsDataURL(blob);
+  });
+}
+
+/* 서버가 원본 형식을 받지 못할 때를 위한 WAV(16kHz 모노) 변환 */
+async function toWav(blob){
+  const ab = await blob.arrayBuffer();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  /* 16kHz로 바로 디코딩해 긴 녹음에서도 메모리를 적게 씀 */
+  let ctx; try { ctx = new AC({sampleRate: 16000}); } catch { ctx = new AC(); }
+  let dec;
+  try { dec = await ctx.decodeAudioData(ab); }
+  catch { throw new Error('이 음성 파일을 읽지 못했습니다. mp3나 wav 형식으로 바꿔서 올려 주세요.'); }
+  finally { try { ctx.close(); } catch {} }
+  if (!dec.duration || !dec.length) throw new Error('음성 파일에 소리가 없습니다.');
+  const rate = 16000, len = Math.ceil(dec.duration * rate);
+  const off = new OfflineAudioContext(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+  const pcm = (await off.startRendering()).getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+  w(36, 'data'); out.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++){ const v = Math.max(-1, Math.min(1, pcm[i])); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  return new Blob([out], {type: 'audio/wav'});
+}
+
+/* Gemini에 음성을 들려주고 받아쓰기 (화자 구분은 프롬프트로 요청) */
+const GEM_AUDIO_FORMATS = Object.keys(AUDIO_MIME);
+async function sttViaGemini(gkey, model, blob, format, diarize){
+  const mime = AUDIO_MIME[format] || 'audio/wav';
+  let audio, uploaded = null;
+  if (blob.size <= INLINE_MAX){
+    audio = {inline_data: {mime_type: mime, data: await toBase64(blob)}};
+  } else {
+    sttProgress('긴 녹음이라 음성 파일을 Gemini에 올리는 중입니다 (' + (blob.size / 1048576).toFixed(0) + 'MB)…');
+    uploaded = await gemUpload(gkey, blob, mime);
+    audio = {file_data: {mime_type: uploaded.mimeType || mime, file_uri: uploaded.uri}};
+  }
+  sttProgress('음성을 AI에 들려주고 받아쓰는 중입니다…');
+  let r;
+  try {
+    r = await geminiGenerate(gkey, model, {
+      contents: [{role: 'user', parts: [{text: sttPrompt(diarize)}, audio]}],
+      generationConfig: {temperature: 0, maxOutputTokens: 65536}
+    });
+  } finally { if (uploaded) gemDelete(gkey, uploaded.name); }
+  let text = r.text.replace(/^```\w*\s*|```$/g, '').trim();
+  if (r.finish === 'MAX_TOKENS') text += '\n(※ 녹음이 길어 받아쓰기가 중간에 끊겼습니다. 녹음을 나눠서 올려 주세요.)';
+  const speakers = [...new Set((text.match(/^화자\d+(?=:)/gm) || []))];
+  return {text, speakers};
+}
+
+function sttPrompt(diarize){
+  const lang = $('lang').value;
+  const langTxt = lang === 'ko' ? '한국어' : lang === 'en' ? '영어' : '원래 언어 그대로';
+  return diarize
+    ? `이 회의 녹음을 ${langTxt}로 빠짐없이 그대로 받아쓰세요.
+- 목소리로 말하는 사람을 구분해 처음 말한 순서대로 화자1, 화자2, 화자3 … 으로 표시합니다.
+- 같은 목소리는 끝까지 같은 번호를 씁니다.
+- 말하는 사람이 바뀔 때마다 새 줄에 "화자N: 내용" 형식으로 씁니다.
+- 요약하거나 고치지 말고, 받아쓴 내용 외에 다른 설명은 쓰지 마세요.`
+    : `이 회의 녹음을 ${langTxt}로 빠짐없이 그대로 받아쓰세요. 요약하지 말고, 받아쓴 내용 외에 다른 설명은 쓰지 마세요.`;
+}
+
+function showSpeakers(list){
+  const box = $('spkBox'), wrap = $('spkList');
+  wrap.textContent = '';
+  if (!list.length){ box.style.display = 'none'; return; }
+  for (const s of list){
+    const l = document.createElement('label');
+    const b = document.createElement('span'); b.textContent = s;
+    const i = document.createElement('input'); i.type = 'text'; i.dataset.spk = s; i.placeholder = '이름 입력';
+    l.append(b, i); wrap.appendChild(l);
+  }
+  box.style.display = 'block';
+}
+$('applySpk').addEventListener('click', () => {
+  let t = $('src').value, n = 0;
+  for (const i of $('spkList').querySelectorAll('input')){
+    const v = i.value.trim(); if (!v) continue;
+    const re = new RegExp('^' + i.dataset.spk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':', 'gm');
+    t = t.replace(re, () => { n++; return v + ':'; });
+    i.closest('label').firstChild.textContent = v;
+    i.dataset.spk = v; i.value = '';
+  }
+  $('src').value = t;
+  $('src').dispatchEvent(new Event('input'));
+  sttStatus(n ? '이름을 적용했습니다.' : '바꿀 이름을 입력해 주세요.', n ? 'ok' : 'err');
+});
+
+async function transcribe(blob, ext){
+  if (sttBusy){ sttStatus('이전 받아쓰기가 아직 진행 중입니다. 끝난 뒤 다시 올려 주세요.', 'err'); return; }
+  const gkey = $('gKey').value.trim();
+  const model = $('sttModel').value.trim();
+  if (!gkey){ sttStatus('먼저 Google Gemini API 키를 입력해 주세요. 녹음 파일은 "녹음 파일 저장"으로 보관할 수 있습니다.', 'err'); $('gKey').focus(); return; }
+  if (!model){ sttStatus('받아쓰기 모델을 입력해 주세요.', 'err'); $('sttModel').focus(); return; }
+  const mb = blob.size / 1048576;
+  if (mb > GEM_MAX_MB){ sttStatus('파일이 ' + mb.toFixed(1) + 'MB로 너무 큽니다 (최대 ' + GEM_MAX_MB + 'MB). 녹음을 나눠서 올려 주세요.', 'err'); return; }
+  const diarize = $('diarize').checked;
+  sttBusy = true;
+  sttT0 = Date.now();
+  const timer = setInterval(() => sttProgress(sttPhase), 1000);
+  sttProgress('받아쓰는 중입니다…');
+  $('recBtn').disabled = true;
+  $('audioFile').disabled = true;
+  let data = blob, format = ext;
+  const convert = async () => {
+    sttProgress('음성 파일을 변환하는 중입니다…');
+    data = await toWav(blob); format = 'wav';
+    if (data.size / 1048576 > GEM_WAV_MAX_MB) throw new Error('녹음이 너무 깁니다. 녹음을 나눠서 올려 주세요.');
+  };
+  try {
+    if (!GEM_AUDIO_FORMATS.includes(format)) await convert();
+    let r;
+    try { r = await sttViaGemini(gkey, model, data, format, diarize); }
+    catch (e){
+      /* Gemini가 원본 형식을 받지 않으면 WAV로 바꿔 한 번 더 */
+      if (format === 'wav' || !/mime|format|unsupported/i.test((e && e.message) || '')) throw e;
+      await convert();
+      r = await sttViaGemini(gkey, model, data, format, diarize);
+    }
+    if (!r.text){ sttStatus('인식된 말소리가 없습니다.', 'err'); return; }
+    const ta = $('src');
+    ta.value = (ta.value.trim() ? ta.value.trimEnd() + '\n\n' : '') + r.text;
+    ta.dispatchEvent(new Event('input'));
+    showSpeakers(r.speakers);
+    sttStatus('받아쓰기 완료' + (r.speakers.length ? ' · 화자 ' + r.speakers.length + '명' : ''), 'ok');
+    ta.scrollIntoView({behavior: 'smooth', block: 'center'});
+  } catch (e) {
+    const m = (e && e.message) || String(e);
+    sttStatus(/Failed to fetch|NetworkError/i.test(m) ? '네트워크 오류입니다. 인터넷 연결을 확인해 주세요. 녹음은 "녹음 파일 저장"으로 보관할 수 있습니다.' : m, 'err');
+  } finally {
+    clearInterval(timer); sttT0 = 0; sttBusy = false;
+    $('recBtn').disabled = false; $('audioFile').disabled = false;
+  }
+}
+
+/* ---------- 양식 ---------- */
+function setStatus(t, cls){ const s = $('status'); s.textContent = t; s.className = cls || ''; }
+function cell(val, isName){
+  const td = document.createElement('td');
+  if (isName) td.className = 'nm';
+  const s = document.createElement('span');
+  s.className = 'ed'; s.contentEditable = 'true'; s.textContent = val || '';
+  s.addEventListener('input', count);
+  td.appendChild(s);
+  if (isName){ const g = document.createElement('span'); g.className = 'sign'; g.textContent = '(인)'; td.appendChild(g); }
+  return td;
+}
+/* 줄·안건 삭제 버튼 (인쇄·복사·Word 저장 때는 빠짐) */
+function delBtn(title, onDel){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'xbtn'; b.textContent = '×'; b.title = title; b.setAttribute('aria-label', title);
+  b.addEventListener('click', onDel);
+  return b;
+}
+function delCell(title, onDel){
+  const td = document.createElement('td'); td.className = 'delc no-print';
+  td.appendChild(delBtn(title, onDel));
+  return td;
+}
+function addRow(a, b){
+  a = a || {}; b = b || {};
+  const tr = document.createElement('tr');
+  tr.append(cell(a.org, false), cell(a.name, true), cell(b.org, false), cell(b.name, true),
+    delCell('이 줄 삭제', () => { tr.remove(); count(); }));
+  tbody.appendChild(tr);
+}
+function count(){
+  const n = [...tbody.querySelectorAll('td.nm .ed')].filter(e => e.textContent.trim()).length;
+  $('total').textContent = n ? String(n) : '00';
+}
+function setAttendees(list){
+  tbody.textContent = '';
+  const rows = Math.max(4, Math.ceil(list.length / 2));
+  for (let i = 0; i < rows; i++) addRow(list[i*2], list[i*2+1]);
+  count();
+}
+const FIELDS = ['f_date','f_writer','f_place','f_purpose','f_agenda','f_ndate','f_nplace','f_nagenda'];
+function clearAll(){ FIELDS.forEach(id => $(id).textContent = ''); setAttendees([]); renderTopics([]); renderSol([]); }
+
+/* 안건별 상세 (안건마다 별도 표) */
+const TOPIC_ROWS = [
+  ['background', '배경 및 현황', '이 안건이 나온 배경과 현황'],
+  ['discussion', '논의 내용', '- 논의된 내용'],
+  ['opinions', '주요 발언', '- 발언자: 의견'],
+  ['decisions', '결정 사항', '- 결정된 사항']
+];
+function edCell(tag, cls, text, ph){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.contentEditable = 'true';
+  if (ph) e.dataset.ph = ph;
+  e.textContent = text || '';
+  return e;
+}
+function addTopic(tp){
+  tp = tp || {};
+  const box = $('f_topics');
+  const n = box.children.length + 1;
+  const wrap = document.createElement('div'); wrap.className = 'topic';
+  const h = document.createElement('div'); h.className = 'topic-h';
+  const num = document.createElement('span'); num.className = 'num'; num.textContent = '안건 ' + n + '.';
+  h.append(num, edCell('span', 'tt', str(tp.title), '안건 제목'), delBtn('이 안건 삭제', () => {
+    const filled = [...wrap.querySelectorAll('[contenteditable]')].some(e => e.textContent.trim());
+    if (filled && !confirm('이 안건을 삭제할까요?')) return;
+    wrap.remove(); renumberTopics();
+  }));
+  const tb = document.createElement('table'); tb.className = 'info topic-t';
+  for (const [k, label, ph] of TOPIC_ROWS){
+    let v = '';
+    if (tp.raw) v = str(tp.raw[TOPIC_ROWS.findIndex(r => r[0] === k)]);   // 자동 저장에서 되살릴 때
+    else if (k === 'background') v = str(tp.background);
+    else if (k === 'opinions') v = (Array.isArray(tp.opinions) ? tp.opinions : []).filter(o => o && str(o.content))
+      .map(o => '- ' + (str(o.speaker) ? str(o.speaker) + ': ' : '') + str(o.content)).join('\n');
+    else v = arr(tp[k]).map(x => '- ' + x).join('\n');
+    if (k === 'decisions' && !v && tp.title && !tp.raw) v = '- 결정된 사항 없음';
+    const tr = document.createElement('tr'); if (k === 'decisions') tr.className = 'dec';
+    const th = document.createElement('th'); th.textContent = label;
+    tr.append(th, edCell('td', 'cell', v, ph));
+    tb.appendChild(tr);
+  }
+  wrap.append(h, tb);
+  box.appendChild(wrap);
+}
+function renumberTopics(){
+  [...$('f_topics').children].forEach((t, i) => { t.querySelector('.num').textContent = '안건 ' + (i + 1) + '.'; });
+}
+function renderTopics(list){
+  $('f_topics').textContent = '';
+  if (!list.length) addTopic();
+  else list.forEach(addTopic);
+}
+
+/* 해결방안 표 */
+function addSol(s){
+  s = s || {};
+  const tb = $('f_sol');
+  const tr = document.createElement('tr');
+  const no = document.createElement('td'); no.className = 'no'; no.textContent = String(tb.rows.length + 1);
+  tr.append(no, edCell('td', 'act', str(s.action), ''), edCell('td', 'who', str(s.owner), ''), edCell('td', 'due', str(s.due), ''),
+    delCell('이 줄 삭제', () => { tr.remove(); [...tb.rows].forEach((r, i) => { r.cells[0].textContent = String(i + 1); }); }));
+  tb.appendChild(tr);
+}
+function renderSol(list){
+  $('f_sol').textContent = '';
+  const items = list.filter(s => s && str(s.action));
+  items.forEach(addSol);
+  for (let i = items.length; i < 3; i++) addSol();
+}
+
+/* 텍스트로 꺼내기 (복사용) */
+const txt = e => (e.innerText || e.textContent || '').trim();
+function topicsText(){
+  return [...document.querySelectorAll('#f_topics .topic')].map(t => {
+    const head = txt(t.querySelector('.num')) + ' ' + txt(t.querySelector('.tt'));
+    const rows = [...t.querySelectorAll('tr')].map(r => {
+      const v = txt(r.querySelector('td')); return v ? '[' + txt(r.querySelector('th')) + ']\n' + v : '';
+    }).filter(Boolean);
+    return ['■ ' + head, ...rows].join('\n');
+  }).join('\n\n');
+}
+function solText(){
+  return [...$('f_sol').rows].map(r => {
+    const a = txt(r.cells[1]), w = txt(r.cells[2]), d = txt(r.cells[3]);
+    if (!a) return '';
+    const meta = [w, d].filter(Boolean).join(' / ');
+    return r.cells[0].textContent + '. ' + a + (meta ? ' (' + meta + ')' : '');
+  }).filter(Boolean).join('\n');
+}
+
+const str = v => (v == null ? '' : String(v)).trim();
+const arr = v => Array.isArray(v) ? v.map(str).filter(Boolean) : (str(v) ? [str(v)] : []);
+
+function fill(d){
+  $('f_date').textContent = str(d.datetime);
+  $('f_writer').textContent = str(d.writer);
+  $('f_place').textContent = str(d.place);
+  $('f_purpose').textContent = str(d.purpose);
+  const att = Array.isArray(d.attendees) ? d.attendees.map(a => ({org: str(a && a.org), name: str(a && a.name)})).filter(a => a.org || a.name) : [];
+  setAttendees(att);
+  $('f_agenda').textContent = arr(d.agenda).map((a, i) => (i+1) + '. ' + a).join('\n');
+  let topics = Array.isArray(d.topics) ? d.topics.filter(Boolean) : [];
+  if (!topics.length && (arr(d.discussions).length || arr(d.decisions).length))
+    topics = [{title: arr(d.agenda)[0] || '', discussion: d.discussions, decisions: d.decisions}];
+  renderTopics(topics);
+  renderSol(Array.isArray(d.solutions) ? d.solutions : []);
+  const n = d.next || {};
+  $('f_ndate').textContent = str(n.datetime);
+  $('f_nplace').textContent = str(n.place);
+  $('f_nagenda').textContent = str(n.agenda);
+}
+
+/* ---------- Claude API ---------- */
+const S = {type: 'string'};
+const SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['datetime','place','purpose','writer','attendees','agenda','topics','solutions','next'],
+  properties: {
+    datetime: S, place: S, purpose: S, writer: S,
+    attendees: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['org','name'], properties: {org: S, name: S}}},
+    agenda: {type: 'array', items: S},
+    topics: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['title','background','discussion','opinions','decisions'], properties: {
+      title: S, background: S,
+      discussion: {type: 'array', items: S},
+      opinions: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['speaker','content'], properties: {speaker: S, content: S}}},
+      decisions: {type: 'array', items: S}
+    }}},
+    solutions: {type: 'array', items: {type: 'object', additionalProperties: false, required: ['action','owner','due'], properties: {action: S, owner: S, due: S}}},
+    next: {type: 'object', additionalProperties: false, required: ['datetime','place','agenda'], properties: {datetime: S, place: S, agenda: S}}
+  }
+};
+const SYSTEM = `당신은 회의 내용(녹취, 메모, 채팅 기록)을 한국어 공식 회의록으로 정리하는 비서입니다.
+- 원문에 있는 사실만 씁니다. 원문에 없는 항목은 빈 문자열 "" 또는 빈 배열 []로 둡니다. 추측하거나 지어내지 않습니다.
+- 문장은 간결한 개조식(~함, ~하기로 함)으로 씁니다.
+- datetime은 "2026년 12월 8일 14:00 ~ 15:00"처럼 씁니다. 연도가 원문에 없으면 연도 없이 씁니다.
+- 참석자 org는 "소속 / 직위" 형식, name은 성명만 씁니다. writer는 "소속 / 직위 / 성명" 형식입니다.
+- agenda는 안건 제목 목록입니다.
+- topics는 안건별 상세 기록입니다. agenda의 안건마다 topics 항목을 하나씩, 같은 순서로 만듭니다.
+  · title: 안건 제목
+  · background: 이 안건이 나온 배경·현황 (수치 포함)
+  · discussion: 논의된 내용을 여러 항목으로 자세히
+  · opinions: 발언자별 주요 의견 (speaker는 이름 또는 화자 표시, content는 그 사람이 말한 요지와 근거)
+  · decisions: 이 안건에서 결정된 사항 (없으면 [])
+- solutions는 해결방안·실행 과제와 담당자(owner)·기한(due)입니다.
+- next는 다음 회의의 일시, 장소, 주요 안건입니다.
+- 분량: 한 장에 들어가도록 줄이지 마세요. 회의록은 여러 장이 되는 것이 정상입니다.
+  · 원문에 나온 안건·의견·수치·근거·결정·할 일을 하나도 빠뜨리지 않습니다. 항목 수에 제한이 없습니다.
+  · 발언이 여러 번 나온 사람은 opinions에 여러 항목으로 나눠 씁니다.
+  · 요약해서 합치기보다 원문의 흐름을 따라 구체적으로 풀어 씁니다.`;
+
+function parseJson(s){
+  s = String(s || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  let d;
+  try { d = JSON.parse(s); } catch {
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a >= 0 && b > a) try { d = JSON.parse(s.slice(a, b + 1)); } catch {}
+  }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('AI 응답을 해석하지 못했습니다. 다시 시도하거나 다른 모델로 시도해 보세요.');
+  return d;
+}
+
+async function callOpenRouter(key, model, text, maxTokens){
+  maxTokens = maxTokens || 32000;
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + key,
+      'X-Title': 'AI Meeting Minutes'
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      temperature: 0.2,
+      messages: [
+        {role: 'system', content: SYSTEM + '\n\n반드시 아래 JSON 스키마를 따르는 JSON 객체 하나만 출력하세요. 설명, 마크다운, 코드블록 없이 JSON만 출력합니다.\n' + JSON.stringify(SCHEMA)},
+        {role: 'user', content: '다음 회의 내용을 회의록으로 정리해 주세요.\n\n<회의내용>\n' + text + '\n</회의내용>'}
+      ]
+    })
+  });
+  let body = null;
+  try { body = await res.json(); } catch {}
+  if (!res.ok || (body && body.error)){
+    const msg = body && body.error && body.error.message;
+    const code = res.ok ? (body.error.code || '') : res.status;
+    if (code === 401) throw new Error('OpenRouter API 키가 올바르지 않습니다.');
+    if (code === 402) throw new Error('OpenRouter 크레딧이 부족합니다. openrouter.ai에서 충전해 주세요.');
+    if (code === 429) throw new Error('요청 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.');
+    /* 출력 한도가 32k보다 작은 모델(예: gpt-4o 16k)이면 줄여서 한 번 더 */
+    if (code === 400 && maxTokens > 16000 && /max_tokens|max tokens|maximum.*tokens|output tokens|completion tokens/i.test(msg || '')) return callOpenRouter(key, model, text, 16000);
+    if (code === 400 && /model/i.test(msg || '')) throw new Error('모델 ID를 확인해 주세요: ' + msg);
+    throw new Error('API 오류 ' + code + (msg ? ': ' + msg : ''));
+  }
+  const ch = body && body.choices && body.choices[0];
+  if (!ch || !ch.message) throw new Error('응답에 결과가 없습니다.');
+  if (ch.finish_reason === 'length') throw new Error('회의 내용이 너무 길어 결과가 잘렸습니다. 내용을 나눠서 시도해 주세요.');
+  return parseJson(ch.message.content);
+}
+
+async function run(){
+  const key = $('apiKey').value.trim();
+  const text = $('src').value.trim();
+  const model = $('model').value.trim();
+  const gkey = $('gKey').value.trim();
+  if (!key){ setStatus('먼저 OpenRouter API 키를 입력해 주세요.', 'err'); $('apiKey').focus(); return; }
+  if (!model){ setStatus('사용할 모델 ID를 입력해 주세요.', 'err'); $('model').focus(); return; }
+  try { localStorage.setItem(MODEL_STORE, model); } catch {}
+  if (!text){ setStatus('회의 내용을 붙여 넣어 주세요.', 'err'); $('src').focus(); return; }
+  if ($('remember').checked){ if (key) store.set(key); if (gkey) gstore.set(gkey); }
+  $('go').disabled = true;
+  const t0 = Date.now();
+  const timer = setInterval(() => setStatus('AI가 회의록을 정리하는 중입니다… ' + Math.round((Date.now()-t0)/1000) + '초'), 1000);
+  setStatus('AI가 회의록을 정리하는 중입니다…');
+  try {
+    const d = await callOpenRouter(key, model, text);
+    fill(d);
+    setStatus('작성 완료. 내용을 확인하고 필요한 부분을 고쳐 주세요.', 'ok');
+    $('paper').scrollIntoView({behavior: 'smooth'});
+  } catch (e) {
+    const m = (e && e.message) || String(e);
+    setStatus(/Failed to fetch|NetworkError/i.test(m) ? '네트워크 오류입니다. 인터넷 연결을 확인해 주세요.' : m, 'err');
+  } finally { clearInterval(timer); $('go').disabled = false; }
+}
+
+/* ---------- 복사 / 인쇄 ---------- */
+function asText(){
+  const g = id => $(id).textContent.trim();
+  const att = [...tbody.querySelectorAll('tr')].flatMap(tr => {
+    const c = tr.querySelectorAll('.ed'); const out = [];
+    for (let i = 0; i < 4; i += 2){ const o = c[i].textContent.trim(), n = c[i+1].textContent.trim(); if (o || n) out.push((o ? o + ' ' : '') + n); }
+    return out;
+  });
+  return `회 의 록
+
+회의일시: ${g('f_date')}
+작성자: ${g('f_writer')}
+회의장소: ${g('f_place')}
+회의목적: ${g('f_purpose')}
+참석자 (총 ${att.length}명): ${att.join(', ')}
+
+■ 회의내용
+[안건]
+${g('f_agenda')}
+
+[주요 논의 내용 및 결정 사항]
+${topicsText()}
+
+[해결방안]
+${solText()}
+
+■ 다음회의 일정
+일시: ${g('f_ndate')}  장소: ${g('f_nplace')}
+주요 안건: ${g('f_nagenda')}`;
+}
+function flash(btn, t){ const o = btn.dataset.o || btn.textContent; btn.dataset.o = o; btn.textContent = t; setTimeout(() => btn.textContent = o, 1800); }
+async function copyText(btn){
+  try { await navigator.clipboard.writeText(asText()); flash(btn, '복사됨'); }
+  catch { flash(btn, '복사 실패'); }
+}
+async function copyRich(btn){
+  const p = exportClone();
+  const css = 'table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#efe6e8}h1{text-align:center;letter-spacing:.5em}.sec{color:#8a2a3b;font-weight:bold;margin-top:18px}.sub{font-weight:bold;margin-top:10px}.box{white-space:pre-wrap;background:#faf4f5;border:1px solid #ccc;padding:10px}';
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob(['<style>' + css + '</style>' + p.outerHTML], {type: 'text/html'}),
+      'text/plain': new Blob([asText()], {type: 'text/plain'})
+    })]);
+    flash(btn, '복사됨: 워드·한글에 붙여넣기');
+  } catch { copyText(btn); }
+}
+
+const EXAMPLE = `12월 8일 월요일 오후 2시부터 3시까지 본사 3층 대회의실에서 영업실적 증대 방안 회의를 진행함. 작성은 경영관리팀 홍길동 대리.
+참석: 경영관리팀 홍길동 대리, 영업1팀 김민수 과장, 영업2팀 이서연 대리, 마케팅팀 박지훈 팀장.
+김민수: 4분기 실적이 목표 대비 82%. 신규 거래처 유입이 줄어든 게 가장 큼.
+박지훈: 온라인 문의는 늘었는데 영업팀 연결이 늦어 이탈이 많음. 문의 접수 후 평균 3일 걸림.
+이서연: 기존 고객 재구매 프로모션은 반응 좋았음, 1월에 한 번 더 하면 좋겠음.
+결론: 온라인 문의는 24시간 내 영업 담당 배정하기로. 1월 재구매 프로모션 진행 확정.
+할 일: 문의 배정 프로세스 마케팅팀 박지훈 팀장이 12/15까지 정리. 프로모션 기획안은 이서연 대리가 12/19까지. 거래처 발굴 리스트는 김민수 과장이 12/22까지.
+다음 회의는 12월 22일 오후 2시 같은 장소, 진행 상황 점검.`;
+
+$('go').addEventListener('click', run);
+$('ex').addEventListener('click', () => { $('src').value = EXAMPLE; $('src').dispatchEvent(new Event('input')); setStatus('예시를 넣었습니다. "AI로 회의록 작성"을 눌러 보세요.'); });
+$('addRow').addEventListener('click', () => addRow());
+$('reset').addEventListener('click', () => {
+  if (!confirm('붙여 넣은 회의 내용과 회의록을 모두 지울까요? 되돌릴 수 없습니다.')) return;
+  clearAll(); $('src').value = ''; syncAppendix(); showSpeakers([]);
+  try { localStorage.removeItem(DRAFT_STORE); } catch {}
+  setStatus('모두 비웠습니다.');
+});
+$('copyText').addEventListener('click', e => copyText(e.currentTarget));
+$('copyRich').addEventListener('click', e => copyRich(e.currentTarget));
+/* 원문 첨부 (뒤쪽 장) */
+function syncAppendix(){
+  const on = $('withSrc').checked && $('src').value.trim();
+  $('appText').textContent = on ? $('src').value.trim() : '';
+  $('appendix').hidden = !on;
+}
+$('withSrc').addEventListener('change', syncAppendix);
+$('src').addEventListener('input', syncAppendix);
+window.addEventListener('beforeprint', syncAppendix);
+$('print').addEventListener('click', () => { syncAppendix(); window.print(); });
+$('addTopic').addEventListener('click', () => addTopic());
+$('addSol').addEventListener('click', () => addSol());
+renderTopics([]);
+renderSol([]);
+
+/* Word 파일로 저장 (여러 장, 원문은 다음 장부터) */
+function escHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
+/* 복사·Word 저장용 사본: 줄바꿈을 <br>로 바꾸고, 버튼·안내·숨긴 첨부를 뺌 */
+function exportClone(){
+  syncAppendix();
+  const p = $('paper').cloneNode(true);
+  const live = $('paper').querySelectorAll('.box, .cell, .sol td');
+  p.querySelectorAll('.box, .cell, .sol td').forEach((b, i) => { b.innerHTML = escHtml(txt(live[i])).replace(/\n/g, '<br>'); });
+  p.querySelectorAll('button,.no-print,.note,[hidden]').forEach(x => x.remove());
+  p.querySelectorAll('[contenteditable]').forEach(x => x.removeAttribute('contenteditable'));
+  return p;
+}
+$('saveDoc').addEventListener('click', () => {
+  const p = exportClone();
+  p.querySelectorAll('.pb, #appendix').forEach(x => x.insertAdjacentHTML('beforebegin', '<br clear="all" style="page-break-before:always">'));
+  const css = `@page{size:21cm 29.7cm;margin:1.5cm}
+body{font-family:"맑은 고딕","Malgun Gothic",sans-serif;font-size:10.5pt;line-height:1.6}
+h1{text-align:center;font-size:24pt;letter-spacing:12pt;margin:0 0 18pt}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #bbb;padding:5pt 7pt;text-align:left;vertical-align:top}
+th{background:#efe6e8}
+.att th{background:#f3e4e7;text-align:center}.att td{text-align:center}
+.sign{color:#888}
+.sec{color:#8a2a3b;font-weight:bold;font-size:11.5pt;margin:16pt 0 6pt}
+.sub{font-weight:bold;margin:10pt 0 4pt;border-left:3pt solid #8a2a3b;padding-left:6pt}
+.box{background:#faf4f5;border:1px solid #bbb;padding:8pt 10pt}
+.topic{margin-bottom:14pt}
+.topic-h{font-weight:bold;font-size:11pt;background:#f3e4e7;border-top:2pt solid #8a2a3b;padding:5pt 8pt}
+.topic-t th{width:3.2cm}
+.topic-t tr.dec th{color:#8a2a3b}
+.sol td{text-align:left}.sol td.no,.sol td.who,.sol td.due{text-align:center}`;
+  const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>회의록</title><style>' + css + '</style></head><body>' + p.innerHTML + '</body></html>';
+  const blob = new Blob(['﻿' + html], {type: 'application/msword'});
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = '회의록_' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.doc';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  flash($('saveDoc'), '저장됨');
+});
+setAttendees([]);
+
+/* ---------- 자동 저장 (이 브라우저에만) ---------- */
+const DRAFT_STORE = 'ai_minutes_draft';
+function snapshot(){
+  const f = {}; FIELDS.forEach(id => { f[id] = txt($(id)); });
+  return {
+    v: 1, src: $('src').value, withSrc: $('withSrc').checked, f,
+    att: [...tbody.rows].map(r => [...r.querySelectorAll('.ed')].map(e => e.textContent.trim())),
+    topics: [...$('f_topics').children].map(t => ({title: txt(t.querySelector('.tt')), raw: [...t.querySelectorAll('td')].map(txt)})),
+    sol: [...$('f_sol').rows].map(r => ({action: txt(r.cells[1]), owner: txt(r.cells[2]), due: txt(r.cells[3])}))
+  };
+}
+function restoreDraft(){
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_STORE) || 'null'); } catch {}
+  if (!d || d.v !== 1) return false;
+  $('src').value = d.src || '';
+  $('withSrc').checked = d.withSrc !== false;
+  FIELDS.forEach(id => { $(id).textContent = (d.f && d.f[id]) || ''; });
+  tbody.textContent = '';
+  const att = Array.isArray(d.att) && d.att.length ? d.att : [[], [], [], []];
+  att.forEach(r => addRow({org: r[0], name: r[1]}, {org: r[2], name: r[3]}));
+  count();
+  $('f_topics').textContent = '';
+  const topics = Array.isArray(d.topics) && d.topics.length ? d.topics : [{}];
+  topics.forEach(t => addTopic(Array.isArray(t.raw) ? t : {}));
+  renderSol(Array.isArray(d.sol) ? d.sol : []);
+  syncAppendix();
+  const s = snapshot();
+  return [s.src, ...Object.values(s.f), ...s.att.flat(), ...s.topics.flatMap(t => [t.title, ...t.raw]), ...s.sol.flatMap(x => [x.action, x.owner, x.due])]
+    .some(v => v && v.trim());
+}
+let saveT = 0, saveWarned = false;
+function saveDraft(){
+  clearTimeout(saveT);
+  try { localStorage.setItem(DRAFT_STORE, JSON.stringify(snapshot())); }
+  catch { if (!saveWarned){ saveWarned = true; setStatus('내용이 너무 커서 자동 저장하지 못했습니다. Word 파일로 저장해 두세요.', 'err'); } }
+}
+function saveSoon(){ clearTimeout(saveT); saveT = setTimeout(saveDraft, 500); }
+if (restoreDraft()) setStatus('이전에 작성하던 내용을 불러왔습니다.', 'ok');
+new MutationObserver(saveSoon).observe($('paper'), {subtree: true, childList: true, characterData: true});
+$('src').addEventListener('input', saveSoon);
+$('withSrc').addEventListener('change', saveSoon);
+window.addEventListener('pagehide', saveDraft);
+}
+</script>
+</body>
+</html>
