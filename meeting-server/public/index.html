@@ -43,7 +43,10 @@ select{font:inherit;font-size:14px;min-height:34px;border:1px solid var(--line);
 
 /* 회의록 목록 */
 .list{list-style:none;margin:10px 0 0;padding:0;max-height:260px;overflow:auto;border-top:1px solid var(--line)}
-.list li{border-bottom:1px solid var(--line)}
+.list li{border-bottom:1px solid var(--line);display:flex;align-items:stretch}
+.list li > button:first-child{flex:1;min-width:0}
+.list button.x{width:auto;flex:none;padding:0 14px;color:var(--muted);font-size:13px}
+.list button.x:hover{color:#c0392b;background:#fdecea}
 .list button{width:100%;border:0;border-radius:0;text-align:left;display:flex;gap:10px;align-items:baseline;padding:8px 6px;min-height:44px;color:var(--ink)}
 .list button:hover{background:var(--pink)}
 .list button.cur{background:var(--head)}
@@ -386,7 +389,7 @@ async function api(path, payload){
 const fmtDate = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('ko-KR', { year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); };
 
 async function loadList(){
-  let q = sb.from('meetings').select('id,title,meeting_at,updated_at').order('updated_at', { ascending: false }).limit(100);
+  let q = sb.from('meetings').select('id,title,meeting_at,updated_at,audio_paths').order('updated_at', { ascending: false }).limit(100);
   const s = $('search').value.replace(/[,()%*\\.:"']/g, ' ').trim();
   if (s) q = q.or(`title.ilike.*${s}*,meeting_at.ilike.*${s}*,transcript.ilike.*${s}*`);
   const { data, error } = await q;
@@ -401,7 +404,10 @@ async function loadList(){
     const d = document.createElement('span'); d.className = 'd'; d.textContent = m.meeting_at || fmtDate(m.updated_at);
     b.append(t, d);
     b.addEventListener('click', () => openMeeting(m.id));
-    li.appendChild(b); ul.appendChild(li);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x';
+    x.textContent = '삭제'; x.title = '이 회의록 삭제'; x.setAttribute('aria-label', (m.title || '제목 없음') + ' 삭제');
+    x.addEventListener('click', () => deleteMeeting(m.id, m.title, m.audio_paths || []));
+    li.append(b, x); ul.appendChild(li);
   }
 }
 let searchT = 0;
@@ -461,13 +467,22 @@ async function saveMeeting(){
 $('saveBtn').addEventListener('click', saveMeeting);
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && user){ e.preventDefault(); saveMeeting(); } });
 
-$('delBtn').addEventListener('click', async () => {
-  if (!currentId || !confirm('이 회의록과 녹음 파일을 삭제할까요? 되돌릴 수 없습니다.')) return;
-  if (audioPaths.length) await sb.storage.from(BUCKET).remove(audioPaths);
-  const { error } = await sb.from('meetings').delete().eq('id', currentId);
-  if (error){ $('curInfo').textContent = '삭제 실패: ' + error.message; return; }
-  resetForm(); loadList();
-});
+/* 회의록 삭제: 목록의 '삭제' 버튼과 열린 회의록의 '삭제' 버튼이 함께 씀 */
+async function deleteMeeting(id, title, paths){
+  if (!id) return;
+  const name = '"' + (title || '제목 없음') + '"';
+  if (!confirm(name + ' 회의록' + (paths.length ? '과 녹음 파일 ' + paths.length + '개' : '') + '를 삭제할까요? 되돌릴 수 없습니다.')) return;
+  // 회의록을 먼저 지우고, 성공했을 때만 녹음 파일을 지움 (실패 시 녹음만 사라지는 일 방지)
+  const { error } = await sb.from('meetings').delete().eq('id', id);
+  if (error){ msg('listMsg', '삭제 실패: ' + error.message, 'err'); return; }
+  if (paths.length){
+    const r = await sb.storage.from(BUCKET).remove(paths);
+    if (r.error) console.warn('녹음 파일 삭제 실패', r.error);
+  }
+  if (id === currentId) resetForm();
+  loadList().then(() => msg('listMsg', name + ' 회의록을 삭제했습니다.', 'ok'));
+}
+$('delBtn').addEventListener('click', () => deleteMeeting(currentId, (document.querySelector('#list button.cur .t') || {}).textContent || '', audioPaths));
 
 window.addEventListener('beforeunload', e => { if (user && isDirty()){ e.preventDefault(); e.returnValue = ''; } });
 
