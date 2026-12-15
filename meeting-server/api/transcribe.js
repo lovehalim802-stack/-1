@@ -1,5 +1,6 @@
 import { requireUser, send, readBody, admin } from '../lib/server.js';
 import { sttPrompt } from '../lib/prompts.js';
+import { addKoreanTranslation, TRANSLATE_FROM } from '../lib/translate.js';
 
 const BUCKET = 'recordings';
 const GEMINI = 'https://generativelanguage.googleapis.com';
@@ -119,10 +120,14 @@ export default async function handler(req, res) {
     let text = ((c.content && c.content.parts) || []).map(x => x.text || '').join('').trim()
       .replace(/^```\w*\s*|```$/g, '').trim();
     const truncated = c.finishReason === 'MAX_TOKENS';
-    if (truncated) text += '\n(※ 녹음이 길어 받아쓰기가 중간에 끊겼습니다. 녹음을 나눠서 올려 주세요.)';
     const speakers = [...new Set(text.match(/^화자\d+(?=:)/gm) || [])];
 
-    send(res, 200, { text, speakers, truncated, model });
+    // 3) 영어·스페인어·일본어·중국어면 줄마다 한국어 번역을 붙임 (실패해도 원문은 돌려줌)
+    const tr = await addKoreanTranslation(text, lang);
+    text = tr.text;
+    if (truncated) text += '\n(※ 녹음이 길어 받아쓰기가 중간에 끊겼습니다. 녹음을 나눠서 올려 주세요.)';
+
+    send(res, 200, { text, speakers, truncated, model, translateError: tr.error || undefined, translated: !!TRANSLATE_FROM[lang] && !tr.error });
   } catch (e) {
     if (e instanceof GemError) {
       const m = e.message || '';

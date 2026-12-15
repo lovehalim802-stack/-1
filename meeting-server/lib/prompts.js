@@ -1,6 +1,6 @@
 /* ---------- 받아쓰기·화자 구분 (Gemini) ---------- */
 export function sttPrompt(diarize, lang) {
-  const langTxt = lang === 'ko' ? '한국어' : lang === 'en' ? '영어' : '원래 언어 그대로';
+  const langTxt = { ko: '한국어', en: '영어', es: '스페인어', ja: '일본어', zh: '중국어' }[lang] || '원래 언어 그대로';
   return diarize
     ? `이 회의 녹음을 ${langTxt}로 빠짐없이 그대로 받아쓰세요.
 - 목소리로 말하는 사람을 구분해 처음 말한 순서대로 화자1, 화자2, 화자3 … 으로 표시합니다.
