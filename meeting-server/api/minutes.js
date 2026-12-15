@@ -3,14 +3,19 @@ import { SYSTEM } from '../lib/prompts.js';
 
 const MODEL_RE = /^~?[\w.\-]+\/[\w.\-:]+$/;
 const MAX_CHARS = 300000;
+const BUDGET_MS = 280000;     // 전체 대기 한도 (Vercel maxDuration 300초보다 조금 짧게)
+const PER_MODEL_MS = 150000;  // 다음 모델이 남아 있을 때 한 모델에 기다리는 최대 시간
 
 class AiError extends Error {
   constructor(status, message, retry) { super(message); this.status = status; this.retry = retry; }
 }
 
 /** OpenRouter 모델 하나로 회의록 작성 */
-async function tryModel(model, t, key) {
-  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+async function tryModel(model, t, key, ms) {
+  let r;
+  try {
+    r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    signal: AbortSignal.timeout(ms),
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, 'X-Title': 'AI Meeting Minutes' },
     body: JSON.stringify({
@@ -22,9 +27,15 @@ async function tryModel(model, t, key) {
         { role: 'user', content: '다음 회의 내용을 회의록으로 정리해 주세요.\n\n<회의내용>\n' + t + '\n</회의내용>' }
       ]
     })
-  });
+    });
+  } catch (e) {
+    if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) throw new AiError(504, model + ': ' + Math.round(ms / 1000) + '초 안에 응답하지 않음', true);
+    throw new AiError(502, model + ': 연결 실패', true);
+  }
   let j = null;
-  try { j = await r.json(); } catch {}
+  try { j = await r.json(); } catch (e) {
+    if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) throw new AiError(504, model + ': ' + Math.round(ms / 1000) + '초 안에 응답하지 않음', true);
+  }
   if (!r.ok || (j && j.error)) {
     const code = r.ok ? Number(j.error.code) || 502 : r.status;
     const msg = (j && j.error && j.error.message) || '';
@@ -63,10 +74,16 @@ export default async function handler(req, res) {
     const key = process.env.OPENROUTER_API_KEY;
     if (!key) return send(res, 500, { error: '서버에 OPENROUTER_API_KEY 가 설정되지 않았습니다.' });
 
+    // 서버 함수 제한(300초) 안에서 끝내기: 다음 모델이 남아 있으면 한 모델에 최대 150초만 기다림
+    const deadline = Date.now() + BUDGET_MS;
     const fails = [];
-    for (const model of models) {
+    for (let i = 0; i < models.length; i++) {
+      const model = models[i];
+      const left = deadline - Date.now();
+      if (left < 15000) { fails.push(model + ': 시간이 부족해 시도하지 못함'); continue; }
+      const ms = i < models.length - 1 ? Math.min(PER_MODEL_MS, left - 15000) : left;
       try {
-        const r = await tryModel(model, t, key);
+        const r = await tryModel(model, t, key, ms);
         return send(res, 200, { ...r, tried: fails });
       } catch (e) {
         if (!(e instanceof AiError) || !e.retry) throw e;
@@ -74,7 +91,8 @@ export default async function handler(req, res) {
         console.warn('[minutes] ' + e.message);
       }
     }
-    send(res, 502, { error: '모든 모델이 실패했습니다.\n- ' + fails.join('\n- ') });
+    const slow = fails.some(f => /응답하지 않음|시간이 부족/.test(f));
+    send(res, 502, { error: (slow ? 'AI 회의록 작성이 시간 안에 끝나지 않았습니다. 무료 모델이 붐비는 중일 수 있으니 잠시 후 다시 눌러 주세요.' : '모든 모델이 실패했습니다.') + '\n- ' + fails.join('\n- ') });
   } catch (e) {
     if (e instanceof AiError) return send(res, e.status, { error: e.message });
     send(res, 500, { error: (e && e.message) || '서버 오류가 발생했습니다.' });
